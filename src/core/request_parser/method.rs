@@ -1,5 +1,5 @@
-use crate::core::request_parser::Event;
-use crate::core::request_parser::Status;
+use crate::core::request_parser::parser::Status;
+use crate::core::request_parser::parser::{Event, PushParser};
 use crate::core::request_parser::token::is_valid_token;
 use thiserror::Error;
 
@@ -22,12 +22,15 @@ pub struct MethodParser {
     length: usize,
 }
 
-impl MethodParser {
-    pub fn feed<'a>(
+impl PushParser for MethodParser {
+    type Status = Status;
+    type Error = MethodError;
+
+    fn feed<'a>(
         &mut self,
         input: &mut &'a [u8],
         emit: &mut impl FnMut(Event<'a>),
-    ) -> Result<Status, MethodError> {
+    ) -> Result<Self::Status, Self::Error> {
         let pos = input
             .iter()
             .position(|&b| !is_valid_token(b))
@@ -70,9 +73,5 @@ impl MethodParser {
         emit(Event::MethodComplete);
 
         Ok(Status::Complete)
-    }
-
-    pub fn reset(&mut self) {
-        self.length = 0;
     }
 }
