@@ -1,6 +1,9 @@
 mod method;
 mod parser;
+mod path_segment;
 mod scanner;
+mod slash;
+mod target;
 mod token;
 
 use crate::core::request_parser::method::MethodError;

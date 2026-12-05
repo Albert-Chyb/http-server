@@ -1,6 +1,6 @@
 use crate::core::request_parser::parser::{Event, PushParser, Status};
 use crate::core::request_parser::scanner::{ByteScanner, ScanError, ScanStatus, ScannerConfig};
-use crate::core::request_parser::token::{TokenConfig, TokenError, TokenParser, TokenStatus};
+use crate::core::request_parser::token::TokenConfig;
 use thiserror::Error;
 
 const METHOD_CONFIG: TokenConfig = TokenConfig {

@@ -9,11 +9,18 @@ pub trait PushParser {
     ) -> Result<Self::Status, Self::Error>;
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Event<'a> {
+    // Method
     Method(&'a [u8]),
     MethodComplete,
-}
 
+    // Request target
+    PathSegment(&'a [u8]),
+    PathSegmentComplete,
+    PathComplete,
+    TargetComplete,
+}
 pub enum Status {
     Complete,
     Incomplete,
