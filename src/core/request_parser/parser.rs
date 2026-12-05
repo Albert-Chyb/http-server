@@ -20,6 +20,16 @@ pub enum Event<'a> {
     PathSegmentComplete,
     PathComplete,
     TargetComplete,
+
+    // Query parameter events
+    QueryKey(&'a [u8]),
+    QueryKeyComplete,
+
+    QueryValue(&'a [u8]),
+    QueryValueComplete,
+
+    QueryParamComplete,
+    QueryComplete,
 }
 pub enum Status {
     Complete,

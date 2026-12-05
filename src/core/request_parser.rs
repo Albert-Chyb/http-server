@@ -1,6 +1,7 @@
 mod method;
 mod parser;
 mod path_segment;
+mod query;
 mod scanner;
 mod slash;
 mod target;

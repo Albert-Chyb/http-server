@@ -6,6 +6,7 @@ use thiserror::Error;
 pub enum SegmentStatus {
     Incomplete,
     NextSegment,
+    QueryFollows,
     TargetComplete,
 }
 
@@ -26,7 +27,7 @@ pub struct PathSegmentParser {
 impl PathSegmentParser {
     const CONFIG: ScannerConfig = ScannerConfig {
         is_valid: Self::is_valid_character,
-        delimiters: b"/ ",
+        delimiters: b"/? ",
         max_length: 256,
         allow_empty: true,
     };
@@ -70,6 +71,12 @@ impl PushParser for PathSegmentParser {
                 emit(Event::PathSegmentComplete);
 
                 Ok(SegmentStatus::TargetComplete)
+            }
+
+            ScanStatus::Complete(b'?') => {
+                emit(Event::PathSegmentComplete);
+
+                Ok(SegmentStatus::QueryFollows)
             }
 
             ScanStatus::Complete(byte) => Err(PathSegmentError::UnexpectedByte { byte }),
