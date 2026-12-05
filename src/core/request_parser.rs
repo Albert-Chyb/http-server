@@ -5,7 +5,6 @@ mod query;
 mod scanner;
 mod slash;
 mod target;
-mod token;
 
 use crate::core::request_parser::method::MethodError;
 use thiserror::Error;

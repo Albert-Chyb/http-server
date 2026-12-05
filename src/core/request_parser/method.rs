@@ -1,13 +1,6 @@
 use crate::core::request_parser::parser::{Event, PushParser, Status};
 use crate::core::request_parser::scanner::{ByteScanner, ScanError, ScanStatus, ScannerConfig};
-use crate::core::request_parser::token::TokenConfig;
 use thiserror::Error;
-
-const METHOD_CONFIG: TokenConfig = TokenConfig {
-    delimiters: b" ",
-    max_length: 64,
-    allow_empty: false,
-};
 
 #[derive(Debug, Error)]
 pub enum MethodError {
