@@ -1,25 +1,44 @@
-use crate::core::request_parser::parser::Status;
-use crate::core::request_parser::parser::{Event, PushParser};
-use crate::core::request_parser::token::is_valid_token;
+use crate::core::request_parser::parser::{Event, PushParser, Status};
+use crate::core::request_parser::scanner::{ByteScanner, ScanError, ScanStatus, ScannerConfig};
+use crate::core::request_parser::token::{TokenConfig, TokenError, TokenParser, TokenStatus};
 use thiserror::Error;
 
-#[derive(Debug, Error, Clone, PartialEq, Eq)]
+const METHOD_CONFIG: TokenConfig = TokenConfig {
+    delimiters: b" ",
+    max_length: 64,
+    allow_empty: false,
+};
+
+#[derive(Debug, Error)]
 pub enum MethodError {
-    #[error("HTTP method cannot be empty")]
-    Empty,
-
-    #[error("Invalid HTTP method byte 0x{byte:02X} at offset {offset}")]
-    InvalidCharacter { byte: u8, offset: usize },
-
-    #[error("HTTP method exceeds the maximum length of {limit} bytes")]
-    TooLong { limit: usize },
+    #[error("Invalid HTTP method: {0}")]
+    Scan(#[from] ScanError),
 }
 
-const MAX_METHOD_LENGTH: usize = 64;
-
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct MethodParser {
-    length: usize,
+    scanner: ByteScanner,
+}
+
+impl MethodParser {
+    const CONFIG: ScannerConfig = ScannerConfig {
+        is_valid: Self::is_valid_character,
+        delimiters: b" ",
+        max_length: 64,
+        allow_empty: false,
+    };
+
+    fn is_valid_character(b: u8) -> bool {
+        b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b)
+    }
+}
+
+impl Default for MethodParser {
+    fn default() -> Self {
+        Self {
+            scanner: ByteScanner::new(Self::CONFIG),
+        }
+    }
 }
 
 impl PushParser for MethodParser {
@@ -31,47 +50,16 @@ impl PushParser for MethodParser {
         input: &mut &'a [u8],
         emit: &mut impl FnMut(Event<'a>),
     ) -> Result<Self::Status, Self::Error> {
-        let pos = input
-            .iter()
-            .position(|&b| !is_valid_token(b))
-            .unwrap_or(input.len());
+        match self.scanner.scan(input, |bytes| {
+            emit(Event::Method(bytes));
+        })? {
+            ScanStatus::Incomplete => Ok(Status::Incomplete),
 
-        let length = self.length.saturating_add(pos);
+            ScanStatus::Complete(_) => {
+                emit(Event::MethodComplete);
 
-        if length > MAX_METHOD_LENGTH {
-            return Err(MethodError::TooLong {
-                limit: MAX_METHOD_LENGTH,
-            });
-        }
-
-        if let Some(&byte) = input.get(pos) {
-            if byte != b' ' {
-                return Err(MethodError::InvalidCharacter {
-                    byte,
-                    offset: length,
-                });
-            }
-
-            if length == 0 {
-                return Err(MethodError::Empty);
+                Ok(Status::Complete)
             }
         }
-
-        self.length = length;
-
-        if pos > 0 {
-            emit(Event::Method(&input[..pos]));
-        }
-
-        if pos == input.len() {
-            *input = &[];
-            return Ok(Status::Incomplete);
-        }
-
-        *input = &input[pos + 1..];
-
-        emit(Event::MethodComplete);
-
-        Ok(Status::Complete)
     }
 }

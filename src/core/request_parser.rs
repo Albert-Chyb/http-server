@@ -1,5 +1,6 @@
 mod method;
 mod parser;
+mod scanner;
 mod token;
 
 use crate::core::request_parser::method::MethodError;
